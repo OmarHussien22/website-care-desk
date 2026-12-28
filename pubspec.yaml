@@ -80,6 +80,7 @@ flutter:
     - assets/images/
     - assets/images/brand/
     - assets/images/hero/
+    - assets/images/screens/
     - assets/images/social/
 
   fonts:

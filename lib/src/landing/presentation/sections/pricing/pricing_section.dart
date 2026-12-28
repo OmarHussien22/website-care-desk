@@ -18,17 +18,15 @@ class PricingSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnchoredSection(
     sectionId: 'pricing',
-    background: LandingColors.surfaceElevated,
+    background: LandingColors.surfaceMuted,
     child: Column(
       children: [
         const SectionHeader(
-          eyebrowKey: 'pricing.eyebrow',
           titleKey: 'pricing.title',
           subtitleKey: 'pricing.subtitle',
+          alignStart: true,
         ),
-        const SizedBox(height: 18.0),
-        const _LiveCatalogBadge(),
-        const SizedBox(height: 34.0),
+        const SizedBox(height: 44.0),
         GetBuilder<PricingController>(
           init: PricingController(),
           builder: (controller) {
@@ -54,12 +52,11 @@ class PricingSection extends StatelessWidget {
               );
             }
             return ResponsiveGrid(
-              columns: const Responsive<int>(
+              columns: Responsive<int>(
                 mobile: 1,
                 tablet: 2,
-                laptop: 3,
-                desktop: 4,
-                ultraWide: 4,
+                laptop: plans.length.clamp(2, 3),
+                desktop: plans.length.clamp(2, 4),
               ),
               mainAxisSpacing: 18.0,
               crossAxisSpacing: 18.0,
@@ -68,51 +65,6 @@ class PricingSection extends StatelessWidget {
           },
         ),
       ],
-    ),
-  );
-}
-
-class _LiveCatalogBadge extends StatelessWidget {
-  const _LiveCatalogBadge();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'pricing.live'.tr,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13.0, vertical: 8.0),
-      decoration: BoxDecoration(
-        color: LandingColors.success.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(99.0),
-        border: Border.all(
-          color: LandingColors.success.withValues(alpha: 0.20),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7.0,
-            height: 7.0,
-            decoration: BoxDecoration(
-              color: LandingColors.success,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: LandingColors.success.withValues(alpha: 0.35),
-                  blurRadius: 7.0,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8.0),
-          CustomText(
-            'pricing.live'.tr,
-            role: TextRole.caption,
-            color: LandingColors.success,
-            fontWeight: FW.bold,
-          ),
-        ],
-      ),
     ),
   );
 }
@@ -162,7 +114,7 @@ class _CatalogState extends StatelessWidget {
     padding: const EdgeInsets.all(30.0),
     decoration: BoxDecoration(
       color: LandingColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(22.0),
+      borderRadius: BorderRadius.circular(16.0),
       border: Border.all(color: LandingColors.borderSubtle),
     ),
     child: Column(
@@ -195,6 +147,8 @@ class _CatalogState extends StatelessWidget {
               fontWeight: FW.bold,
             ),
             style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.standard,
+              minimumSize: const Size(48.0, 48.0),
               backgroundColor: LandingColors.accent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(
@@ -237,16 +191,16 @@ class _PricingCardState extends State<PricingCard> {
             ? Duration.zero
             : const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0, _hovered ? -7.0 : 0, 0),
+        transform: Matrix4.translationValues(0, _hovered ? -4.0 : 0, 0),
         padding: const EdgeInsets.all(22.0),
         decoration: BoxDecoration(
           color: LandingColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(24.0),
+          borderRadius: BorderRadius.circular(16.0),
           border: Border.all(
             color: highlighted
                 ? LandingColors.accent.withValues(alpha: 0.55)
                 : LandingColors.borderSubtle,
-            width: highlighted ? 1.5 : 1.0,
+            width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
@@ -284,7 +238,9 @@ class _PricingCardState extends State<PricingCard> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: LandingColors.accent,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15.0),
+                  visualDensity: VisualDensity.standard,
+                  minimumSize: const Size.fromHeight(48.0),
+                  padding: const EdgeInsets.symmetric(vertical: 12.0),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13.0),
                   ),
@@ -315,32 +271,12 @@ class _PlanHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Container(
-        width: 44.0,
-        height: 44.0,
-        decoration: BoxDecoration(
-          gradient: LandingColors.accentGradient,
-          borderRadius: BorderRadius.circular(13.0),
-        ),
-        child: Icon(
-          plan.type == 'trial'
-              ? Icons.auto_awesome_rounded
-              : Icons.bolt_rounded,
-          color: Colors.white,
-          size: 22.0,
-        ),
-      ),
-      const SizedBox(width: 12.0),
       Expanded(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 7.0),
-          child: CustomText(
-            plan.localizedName(language),
-            role: TextRole.headingSM,
-            fontWeight: FW.bold,
-            color: LandingColors.textPrimary,
-            maxLines: 2,
-          ),
+        child: CustomText(
+          plan.localizedName(language),
+          role: TextRole.headingMD,
+          color: LandingColors.textPrimary,
+          maxLines: 2,
         ),
       ),
       if (plan.hasDiscount) ...[
@@ -376,8 +312,7 @@ class _DiscountBadge extends StatelessWidget {
       ),
       child: CustomText(
         text,
-        scaleFont: false,
-        fontSize: 10.0,
+        role: TextRole.bodySM,
         color: LandingColors.success,
         fontWeight: FW.bold,
       ),
@@ -496,14 +431,12 @@ class _LimitChip extends StatelessWidget {
         const SizedBox(width: 5.0),
         CustomText(
           '${labelKey.tr}: ',
-          scaleFont: false,
-          fontSize: 11.0,
+          role: TextRole.bodySM,
           color: LandingColors.textSecondary,
         ),
         CustomText(
           value?.toString() ?? 'pricing.unlimited'.tr,
-          scaleFont: false,
-          fontSize: 11.0,
+          role: TextRole.bodySM,
           color: LandingColors.textPrimary,
           fontWeight: FW.bold,
         ),

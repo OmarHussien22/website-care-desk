@@ -1,12 +1,10 @@
 import 'package:coursaty/src/core/routers/app_routes.dart';
 import 'package:coursaty/src/landing/core/animations/fade_in_on_scroll.dart';
 import 'package:coursaty/src/landing/core/i18n/landing_translations.dart';
+import 'package:coursaty/src/landing/core/navigation/meddesk_actions.dart';
 import 'package:coursaty/src/landing/core/scrolling/landing_scroll_controller.dart';
 import 'package:coursaty/src/landing/presentation/controllers/nav_bar_controller.dart';
-import 'package:coursaty/src/landing/presentation/sections/features/features_section.dart';
-import 'package:coursaty/src/landing/presentation/sections/hero/hero_section.dart';
-import 'package:coursaty/src/landing/presentation/sections/services/services_section.dart';
-import 'package:coursaty/src/landing/presentation/widgets/organisms/nav_bar.dart';
+import 'package:coursaty/src/landing/presentation/pages/landing_page.dart';
 import 'package:coursaty/src/landing/presentation/widgets/organisms/nav_bar_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,7 +20,12 @@ class _Translations extends Translations {
   };
 }
 
-Future<void> _mount(WidgetTester tester, Size size, Locale locale) async {
+Future<void> _mount(
+  WidgetTester tester,
+  Size size,
+  Locale locale, {
+  bool still = true,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   Get.testMode = true;
@@ -45,23 +48,8 @@ Future<void> _mount(WidgetTester tester, Size size, Locale locale) async {
           ),
         ],
         home: MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: const Scaffold(
-            body: Stack(
-              children: [
-                SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      HeroSection(),
-                      ServicesSection(),
-                      FeaturesSection(),
-                    ],
-                  ),
-                ),
-                Positioned(top: 0, left: 0, right: 0, child: LandingNavBar()),
-              ],
-            ),
-          ),
+          data: MediaQuery.of(context).copyWith(disableAnimations: still),
+          child: const LandingPage(),
         ),
       ),
     ),
@@ -93,6 +81,16 @@ void main() {
           originalHandler?.call(details);
         };
         await _mount(tester, Size(width, 1000), locale);
+        // One in the questions, one in the footer, only with a number.
+        expect(
+          find.text(
+            (locale.languageCode == 'ar'
+                ? landingArAE
+                : landingEnUS)['contact.whatsapp']!,
+            skipOffstage: false,
+          ),
+          MedDeskActions.hasContact ? findsNWidgets(2) : findsNothing,
+        );
         final exception = tester.takeException();
         FlutterError.onError = originalHandler;
         await tester.pumpWidget(const SizedBox.shrink());
@@ -102,17 +100,64 @@ void main() {
     }
   }
 
+  for (final locale in const [Locale('en', 'US'), Locale('ar', 'AE')]) {
+    testWidgets('The visit stays in place while scrolling, '
+        '${locale.languageCode}', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _mount(tester, const Size(1366, 640), locale, still: false);
+      final copy = locale.languageCode == 'ar' ? landingArAE : landingEnUS;
+      final scroll = Get.find<LandingScrollController>().scrollController;
+      final first = find.text(copy['stage.booked.title']!);
+      final step = 640 * 0.72;
+      final start =
+          scroll.offset +
+          tester.getTopLeft(find.byType(Flow, skipOffstage: false)).dy;
+
+      scroll.jumpTo(start + step * 0.5);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final held = tester.getTopLeft(find.text(copy['stage.done.title']!)).dy;
+      expect(find.text(copy['stage.booked.desc']!), findsOneWidget);
+      expect(find.text(copy['stage.done.desc']!), findsNothing);
+      expect(first.hitTestable(), findsOneWidget);
+
+      scroll.jumpTo(start + step * 0.8);
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text(copy['stage.done.title']!)).dy,
+        moreOrLessEquals(held, epsilon: 0.5),
+      );
+
+      await tester.tap(find.text(copy['stage.done.title']!));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(copy['stage.done.desc']!), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
   testWidgets('Mobile menu opens and registration uses the named route', (
     tester,
   ) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await _mount(tester, const Size(375, 900), const Locale('en', 'US'));
+    // The price list keeps a loading bar moving, so settling never ends here.
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
     await tester.tap(find.byTooltip(landingEnUS['nav.menu.open']!));
-    await tester.pumpAndSettle();
+    await settle();
     expect(find.byType(NavBarDrawer), findsOneWidget);
     await tester.tap(find.text(landingEnUS['nav.cta.demo']!).last);
-    await tester.pumpAndSettle();
+    await settle();
     expect(find.byKey(const Key('signup')), findsOneWidget);
     expect(find.byType(NavBarDrawer), findsNothing);
     expect(tester.takeException(), isNull);

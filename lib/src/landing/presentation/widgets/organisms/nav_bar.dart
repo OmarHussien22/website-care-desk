@@ -1,5 +1,4 @@
 import '../../../../core/routers/app_routes.dart';
-import '../../../core/breakpoints/screen_size.dart';
 import '../../../core/navigation/meddesk_actions.dart';
 import '../../../core/spacing/app_spacing.dart';
 import '../../../core/theme/landing_colors.dart';
@@ -12,31 +11,35 @@ import 'nav_link.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-const _navLinks = [
+const landingNavLinks = [
+  (labelKey: 'nav.journey', sectionId: 'journey'),
   (labelKey: 'nav.product', sectionId: 'product'),
-  (labelKey: 'nav.services', sectionId: 'services'),
-  (labelKey: 'nav.how_it_works', sectionId: 'how-it-works'),
+  (labelKey: 'nav.app', sectionId: 'mobile'),
   (labelKey: 'nav.pricing', sectionId: 'pricing'),
+  (labelKey: 'nav.faq', sectionId: 'faq'),
 ];
 
-/// Floating solid navigation stays legible without expensive backdrop filters.
+/// Sits directly on the navy hero, then becomes a white bar once content
+/// scrolls under it.
 class LandingNavBar extends StatelessWidget {
   const LandingNavBar({super.key});
 
   @override
   Widget build(BuildContext context) {
     final ctrl = Get.find<NavBarController>();
-    final size = ScreenSizeX.of(context);
-    final desktop = size == ScreenSize.desktop || size == ScreenSize.ultraWide;
+    final full = MediaQuery.sizeOf(context).width >= 1180;
     final gap = AppSpacing.sm.resolve(context);
     return Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.page.resolve(context),
+        horizontal: AppSpacing.page.resolve(context) - gap,
         vertical: gap,
       ),
       child: MaxContentWidth(
-        child: Obx(
-          () => AnimatedContainer(
+        maxWidth: 1440 + gap * 2,
+        child: Obx(() {
+          final solid = ctrl.scrolledPastThreshold.value;
+          final ink = solid ? LandingColors.textPrimary : Colors.white;
+          return AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 180),
@@ -45,63 +48,70 @@ class LandingNavBar extends StatelessWidget {
               vertical: AppSpacing.xs.resolve(context),
             ),
             decoration: BoxDecoration(
-              color: LandingColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(
-                AppSpacing.md.resolve(context),
-              ),
-              border: Border.all(color: LandingColors.borderSubtle),
+              color: solid
+                  ? LandingColors.surfaceElevated
+                  : LandingColors.surfaceElevated.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(16),
               boxShadow: [
-                BoxShadow(
-                  color: LandingColors.accent.withValues(
-                    alpha: ctrl.scrolledPastThreshold.value ? 0.10 : 0.03,
+                if (solid)
+                  BoxShadow(
+                    color: LandingColors.night.withValues(alpha: 0.16),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
                   ),
-                  blurRadius: AppSpacing.md.resolve(context),
-                  offset: Offset(0, AppSpacing.xs.resolve(context)),
-                ),
               ],
             ),
             child: Row(
               children: [
                 Flexible(
-                  child: TextButton(
-                    onPressed: () => ctrl.navigateTo('hero'),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: BrandLogo(
-                        height:
-                            AppSpacing.md.resolve(context) +
-                            AppSpacing.xs.resolve(context),
+                  flex: full ? 0 : 1,
+                  child: Semantics(
+                    button: true,
+                    child: InkWell(
+                      onTap: () => ctrl.navigateTo('hero'),
+                      borderRadius: BorderRadius.circular(8),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: BrandLogo(height: 34, inverse: !solid),
                       ),
                     ),
                   ),
                 ),
-                if (desktop) ...[
+                if (full) ...[
                   Expanded(
-                    child: Center(
-                      child: Wrap(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
                         children: [
-                          for (final link in _navLinks)
+                          for (final link in landingNavLinks)
                             NavLink(
                               labelKey: link.labelKey,
                               sectionId: link.sectionId,
+                              textColor: solid ? null : Colors.white,
                             ),
                         ],
                       ),
                     ),
                   ),
-                  const LanguageToggle(onSurface: true),
+                  LanguageToggle(onSurface: solid),
                   AppButton(
                     label: 'nav.login'.tr,
                     onPressed: MedDeskActions.openClinicLogin,
-                    variant: AppButtonVariant.ghost,
+                    variant: solid
+                        ? AppButtonVariant.ghost
+                        : AppButtonVariant.inverseGhost,
                   ),
+                  const SizedBox(width: 8),
                   AppButton(
                     label: 'nav.cta.demo'.tr,
                     onPressed: MedDeskActions.openRegistration,
+                    variant: solid
+                        ? AppButtonVariant.primary
+                        : AppButtonVariant.inverse,
                   ),
                 ] else ...[
                   const Spacer(),
-                  const LanguageToggle(onSurface: true),
+                  LanguageToggle(onSurface: solid),
                   IconButton(
                     tooltip: 'nav.menu.open'.tr,
                     onPressed: () async {
@@ -109,16 +119,13 @@ class LandingNavBar extends StatelessWidget {
                       await Get.toNamed<void>(AppRoutes.landingMenu);
                       ctrl.closeDrawer();
                     },
-                    icon: Icon(
-                      Icons.menu_rounded,
-                      color: LandingColors.textPrimary,
-                    ),
+                    icon: Icon(Icons.menu_rounded, color: ink),
                   ),
                 ],
               ],
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }

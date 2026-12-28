@@ -25,7 +25,6 @@ class LogosSection extends StatelessWidget {
       child: Column(
         children: [
           const SectionHeader(
-            eyebrowKey: 'clients.eyebrow',
             titleKey: 'clients.title',
             subtitleKey: 'clients.subtitle',
           ),

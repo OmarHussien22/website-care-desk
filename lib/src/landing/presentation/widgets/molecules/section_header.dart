@@ -4,36 +4,43 @@ import '../../../../shared/presentation/widgets/general_widgets/text/custom_text
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Centered section header: a pill eyebrow + display title + optional subtitle.
+/// Centered section header: display title + optional subtitle and eyebrow.
 /// Standardizes the header idiom across content sections.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
-    required this.eyebrowKey,
+    this.eyebrowKey,
     required this.titleKey,
     this.subtitleKey,
     this.subtitleMaxWidth = 600,
+    this.alignStart = false,
   });
 
-  final String eyebrowKey;
+  final String? eyebrowKey;
   final String titleKey;
   final String? subtitleKey;
   final double subtitleMaxWidth;
+  final bool alignStart;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final header = Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: alignStart
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
-        EyebrowPill(labelKey: eyebrowKey),
-        const SizedBox(height: 18),
+        if (eyebrowKey case final key?) ...[
+          EyebrowPill(labelKey: key),
+          const SizedBox(height: 18),
+        ],
         CustomText(
           titleKey.tr,
           role: TextRole.displayLG,
           fontWeight: FW.bold,
           fontFamily: 'Montserrat',
           color: LandingColors.textPrimary,
-          textAlign: TextAlign.center,
+          textAlign: alignStart ? TextAlign.start : TextAlign.center,
         ),
         if (subtitleKey != null) ...[
           const SizedBox(height: 16),
@@ -43,12 +50,15 @@ class SectionHeader extends StatelessWidget {
               subtitleKey!.tr,
               role: TextRole.bodyLG,
               color: LandingColors.textSecondary,
-              textAlign: TextAlign.center,
+              textAlign: alignStart ? TextAlign.start : TextAlign.center,
             ),
           ),
         ],
       ],
     );
+    return alignStart
+        ? SizedBox(width: double.infinity, child: header)
+        : header;
   }
 }
 

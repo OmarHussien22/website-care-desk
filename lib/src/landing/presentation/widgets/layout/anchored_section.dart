@@ -4,28 +4,23 @@ import 'package:coursaty/src/landing/presentation/widgets/layout/section_wrapper
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Reusable section shell that owns scroll-anchor registration.
-class AnchoredSection extends StatefulWidget {
-  const AnchoredSection({
+/// Registers everything inside it as one place the menu can scroll to and
+/// highlight.
+class SectionRegion extends StatefulWidget {
+  const SectionRegion({
     super.key,
     required this.sectionId,
     required this.child,
-    this.background,
-    this.decoration,
-    this.verticalPadding,
   });
 
   final String sectionId;
   final Widget child;
-  final Color? background;
-  final BoxDecoration? decoration;
-  final Responsive<double>? verticalPadding;
 
   @override
-  State<AnchoredSection> createState() => _AnchoredSectionState();
+  State<SectionRegion> createState() => _SectionRegionState();
 }
 
-class _AnchoredSectionState extends State<AnchoredSection> {
+class _SectionRegionState extends State<SectionRegion> {
   final GlobalKey _anchor = GlobalKey();
 
   @override
@@ -42,7 +37,7 @@ class _AnchoredSectionState extends State<AnchoredSection> {
   }
 
   @override
-  void didUpdateWidget(covariant AnchoredSection oldWidget) {
+  void didUpdateWidget(covariant SectionRegion oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sectionId != widget.sectionId &&
         Get.isRegistered<LandingScrollController>()) {
@@ -61,11 +56,35 @@ class _AnchoredSectionState extends State<AnchoredSection> {
   }
 
   @override
-  Widget build(BuildContext context) => SectionWrapper(
-    sectionKey: _anchor,
-    background: widget.background,
-    decoration: widget.decoration,
-    verticalPaddingOverride: widget.verticalPadding,
-    child: widget.child,
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: _anchor, child: widget.child);
+}
+
+/// Reusable section shell that owns scroll-anchor registration.
+class AnchoredSection extends StatelessWidget {
+  const AnchoredSection({
+    super.key,
+    required this.sectionId,
+    required this.child,
+    this.background,
+    this.decoration,
+    this.verticalPadding,
+  });
+
+  final String sectionId;
+  final Widget child;
+  final Color? background;
+  final BoxDecoration? decoration;
+  final Responsive<double>? verticalPadding;
+
+  @override
+  Widget build(BuildContext context) => SectionRegion(
+    sectionId: sectionId,
+    child: SectionWrapper(
+      background: background,
+      decoration: decoration,
+      verticalPaddingOverride: verticalPadding,
+      child: child,
+    ),
   );
 }

@@ -52,8 +52,9 @@ abstract final class AppSpacing {
     ultraWide: 104,
   );
   static const section = Responsive<double>(
-    mobile: 64,
-    tablet: 80,
+    // Clears the floating menu when it scrolls to a section.
+    mobile: 88,
+    tablet: 96,
     laptop: 96,
     desktop: 120,
     ultraWide: 144,

@@ -37,4 +37,7 @@ mixin ApiNames {
   final uRLPublicRegistration = MedDeskConfig.publicRegistrationPath.isEmpty
       ? ''
       : MedDeskConfig.apiUrl(MedDeskConfig.publicRegistrationPath);
+  final uRLPublicPhoneCode = MedDeskConfig.apiUrl(
+    MedDeskConfig.publicPhoneCodePath,
+  );
 }

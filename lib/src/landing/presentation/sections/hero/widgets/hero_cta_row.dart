@@ -13,13 +13,13 @@ class HeroCtaRow extends StatelessWidget {
     final primary = AppButton(
       label: 'hero.cta.primary'.tr,
       onPressed: MedDeskActions.openRegistration,
-      trailingIcon: const Icon(Icons.arrow_forward_rounded),
+      variant: AppButtonVariant.inverse,
+      trailingIcon: const Icon(Icons.arrow_forward_rounded, size: 20),
     );
     final secondary = AppButton(
       label: 'hero.cta.secondary'.tr,
-      onPressed: () => MedDeskActions.scrollTo('product'),
-      variant: AppButtonVariant.secondary,
-      leadingIcon: const Icon(Icons.play_circle_outline_rounded),
+      onPressed: () => MedDeskActions.scrollTo('journey'),
+      variant: AppButtonVariant.inverseOutline,
     );
     final gap = AppSpacing.sm.resolve(context);
     if (ScreenSizeX.of(context).isMobile) {

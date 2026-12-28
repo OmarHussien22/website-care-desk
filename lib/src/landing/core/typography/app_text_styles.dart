@@ -12,18 +12,18 @@ abstract final class _Fonts {
 /// Responsive font-size tables per TextRole (logical px).
 const _sizes = {
   TextRole.displayXL: Responsive<double>(
-    mobile: 36,
-    tablet: 44,
-    laptop: 56,
-    desktop: 64,
-    ultraWide: 72,
+    mobile: 38,
+    tablet: 54,
+    laptop: 60,
+    desktop: 74,
+    ultraWide: 84,
   ),
   TextRole.displayLG: Responsive<double>(
-    mobile: 28,
-    tablet: 34,
-    laptop: 42,
-    desktop: 48,
-    ultraWide: 54,
+    mobile: 30,
+    tablet: 38,
+    laptop: 44,
+    desktop: 54,
+    ultraWide: 60,
   ),
   TextRole.headingLG: Responsive<double>(
     mobile: 22,
@@ -110,7 +110,15 @@ const _families = {
 };
 
 /// Line-height multipliers.
-double _lineHeight(TextRole role) {
+///
+/// Arabic letters carry marks above and below the line, so display sizes need
+/// more room than Latin ones.
+double _lineHeight(TextRole role, bool rtl) {
+  if (rtl && (role == TextRole.displayXL || role == TextRole.displayLG)) {
+    return 1.28;
+  }
+  if (rtl && role.name.startsWith('heading')) return 1.4;
+  if (rtl && role.name.startsWith('body')) return 1.7;
   if (role == TextRole.displayXL || role == TextRole.displayLG) return 1.1;
   if (role == TextRole.caption) return 1.4;
   if (role.name.startsWith('body') || role == TextRole.button) return 1.5;
@@ -118,7 +126,9 @@ double _lineHeight(TextRole role) {
 }
 
 /// Letter spacing in em (approximated as a fraction of font size).
-double? _letterSpacing(TextRole role, double fontSize) {
+/// Arabic is a joined script: any tracking breaks the joins, so it gets none.
+double? _letterSpacing(TextRole role, double fontSize, bool rtl) {
+  if (rtl) return 0;
   if (role == TextRole.displayXL || role == TextRole.displayLG) {
     return -0.02 * fontSize;
   }
@@ -136,14 +146,13 @@ abstract final class AppTextStyles {
   static TextStyle of(BuildContext context, TextRole role, {Color? color}) {
     final size = ScreenSizeX.of(context);
     final fontSize = _sizes[role]!.resolveForSize(size);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return TextStyle(
-      fontFamily: Directionality.of(context) == TextDirection.rtl
-          ? 'URW'
-          : _families[role],
+      fontFamily: rtl ? 'URW' : _families[role],
       fontSize: fontSize,
       fontWeight: _weights[role],
-      height: _lineHeight(role),
-      letterSpacing: _letterSpacing(role, fontSize),
+      height: _lineHeight(role, rtl),
+      letterSpacing: _letterSpacing(role, fontSize, rtl),
       color: color,
     );
   }

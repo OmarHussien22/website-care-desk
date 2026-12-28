@@ -4,7 +4,15 @@ import '../../../core/typography/text_role.dart';
 import '../../../../shared/presentation/widgets/general_widgets/text/custom_text_lib.dart';
 import 'package:flutter/material.dart';
 
-enum AppButtonVariant { primary, secondary, ghost }
+/// The inverse ones are for dark brand fields.
+enum AppButtonVariant {
+  primary,
+  secondary,
+  ghost,
+  inverse,
+  inverseOutline,
+  inverseGhost,
+}
 
 /// Shared keyboard-accessible landing action with theme-aware variants.
 class AppButton extends StatelessWidget {
@@ -24,26 +32,40 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = variant == AppButtonVariant.primary;
-    final foreground = primary ? LandingColors.onBrand : LandingColors.accent;
+    final foreground = switch (variant) {
+      AppButtonVariant.primary ||
+      AppButtonVariant.inverseOutline ||
+      AppButtonVariant.inverseGhost => Colors.white,
+      _ => LandingColors.accent,
+    };
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: foreground,
-        backgroundColor: primary
-            ? LandingColors.accent
-            : variant == AppButtonVariant.secondary
-            ? LandingColors.surfaceElevated
-            : null,
+        backgroundColor: switch (variant) {
+          AppButtonVariant.primary => LandingColors.accent,
+          AppButtonVariant.secondary => LandingColors.surfaceElevated,
+          AppButtonVariant.inverse => Colors.white,
+          _ => null,
+        },
+        // Browsers on a computer default to a denser size; keep one height.
+        visualDensity: VisualDensity.standard,
+        minimumSize: const Size(48, 48),
         padding: EdgeInsets.symmetric(
           horizontal: AppSpacing.md.resolve(context),
           vertical: AppSpacing.sm.resolve(context),
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.sm.resolve(context)),
-          side: variant == AppButtonVariant.secondary
-              ? BorderSide(color: LandingColors.borderSubtle)
-              : BorderSide.none,
+          side: switch (variant) {
+            AppButtonVariant.secondary => BorderSide(
+              color: LandingColors.borderSubtle,
+            ),
+            AppButtonVariant.inverseOutline => const BorderSide(
+              color: Colors.white54,
+            ),
+            _ => BorderSide.none,
+          },
         ),
       ),
       child: Row(

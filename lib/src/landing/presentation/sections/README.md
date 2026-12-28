@@ -13,50 +13,34 @@ sections/
     widgets/                ← section-local widgets only (not shared)
 ```
 
-Example: for the "features" section →
-`sections/features/features_section.dart`
+Real examples: `sections/marketing/product_section.dart` and
+`sections/journey/journey_section.dart`.
 
 ---
 
 ## 2. Write the section widget
 
-The section widget must be a `StatefulWidget` so it can use the `SectionAnchor` mixin.
+Wrap the content in `AnchoredSection`. It registers the section with
+`LandingScrollController`, so the menu can scroll to it and highlight it.
 
 ```dart
-class FeaturesSection extends StatefulWidget {
-  const FeaturesSection({super.key});
+class ReportsSection extends StatelessWidget {
+  const ReportsSection({super.key});
 
   @override
-  State<FeaturesSection> createState() => _FeaturesSectionState();
-}
-
-class _FeaturesSectionState extends State<FeaturesSection> with SectionAnchor {
-  @override
-  String get sectionId => 'features';   // unique string id
-
-  @override
-  void initState() {
-    super.initState();
-    registerAnchor();                    // registers GlobalKey with LandingScrollController
-  }
-
-  @override
-  void dispose() {
-    unregisterAnchor();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SectionWrapper(
-      sectionKey: anchorKey,             // forwards the anchor key
-      background: LandingColors.surfaceElevated,
-      animationWrapper: (child) => FadeInOnScroll(child: child),
-      child: /* your content here */,
-    );
-  }
+  Widget build(BuildContext context) => const AnchoredSection(
+    sectionId: 'reports', // unique string id
+    background: LandingColors.surfaceElevated,
+    child: Text('...'),
+  );
 }
 ```
+
+A section with its own full-width layout uses `SectionRegion` instead, which
+only registers the anchor (see the journey section).
+
+Product pictures go through `ScreenShot` / `PhoneFrame`. They pick the Arabic
+or English file from `assets/images/screens/<name>_<ar|en>.webp`.
 
 **Rules enforced by `SectionWrapper`:**
 - Vertical padding is `AppSpacing.section` (override via `verticalPaddingOverride`).
@@ -79,21 +63,14 @@ background: sectionIndex.isOdd
 
 ## 4. Register in `LandingPage`
 
-Open `lib/src/landing/presentation/pages/landing_page.dart` and add your section to the `slivers` list in order:
-
-```dart
-slivers: [
-  SliverSectionWrapper(child: const HeroSection()),
-  SliverSectionWrapper(child: const FeaturesSection()),  // ← add here
-  ...
-],
-```
+Add the section, in order, to the `sections` list in
+`lib/src/landing/presentation/pages/landing_page.dart`.
 
 ---
 
 ## 5. (Optional) Add a navbar link
 
-If the section should appear in the navbar, add an entry to `LandingNavBar`'s link list pointing to the section's `sectionId`. The navbar calls `LandingScrollController.scrollTo(id)` to animate there.
+If the section should appear in the navbar, add an entry to `landingNavLinks` pointing to the section's `sectionId`. The navbar calls `LandingScrollController.scrollTo(id)` to animate there.
 
 ---
 

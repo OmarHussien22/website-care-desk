@@ -11,6 +11,7 @@ class ClinicRegistrationParams extends Params {
     required this.clinicType,
     required this.email,
     required this.specialtyId,
+    required this.otpCode,
   });
 
   final String ownerName;
@@ -20,6 +21,9 @@ class ClinicRegistrationParams extends Params {
   final String clinicType;
   final String email;
   final int specialtyId;
+
+  /// The code sent to [ownerPhone]; the backend refuses sign-up without it.
+  final String otpCode;
 
   @override
   Map<String, dynamic> toJson() => {
@@ -31,5 +35,6 @@ class ClinicRegistrationParams extends Params {
     'owner_phone': ownerPhone,
     'owner_password': ownerPassword,
     'specialty_id': specialtyId,
+    'otp_code': otpCode,
   };
 }

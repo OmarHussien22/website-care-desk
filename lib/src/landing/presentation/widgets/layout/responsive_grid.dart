@@ -51,7 +51,12 @@ class ResponsiveGrid extends StatelessWidget {
               rowChildren.add(SizedBox(width: crossAxisSpacing));
             }
           }
-          rows.add(Row(children: rowChildren));
+          rows.add(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: rowChildren,
+            ),
+          );
           if (i + cols < children.length) {
             rows.add(SizedBox(height: mainAxisSpacing));
           }

@@ -36,6 +36,17 @@ abstract final class MedDeskConfig {
     'MEDDESK_PUBLIC_REGISTRATION_PATH',
     defaultValue: '/website/register',
   );
+  static const String publicPhoneCodePath = String.fromEnvironment(
+    'MEDDESK_PUBLIC_PHONE_CODE_PATH',
+    defaultValue: '/website/register/verify-phone',
+  );
+
+  /// Sales WhatsApp number, digits only with the country code. The site shows
+  /// its contact button only when this is set.
+  static const String contactWhatsapp = String.fromEnvironment(
+    'MEDDESK_CONTACT_WHATSAPP',
+  );
+
   static String get clinicLoginUrl => '$dashboardBaseUrl/clinic/login';
   static String get clinicDashboardUrl => '$dashboardBaseUrl/clinic';
 

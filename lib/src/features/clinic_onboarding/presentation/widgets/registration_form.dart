@@ -46,6 +46,8 @@ class RegistrationForm extends StatelessWidget {
                       validator: controller.requiredValidator,
                       keyboardType: TextInputType.phone,
                       textDirection: TextDirection.ltr,
+                      // Codes are only sent to Egyptian mobiles.
+                      readOnly: true,
                     ),
                   ),
                   const SizedBox(width: 10.0),
@@ -165,6 +167,45 @@ class RegistrationForm extends StatelessWidget {
               const _FormNotice(messageKey: 'register.specialties_unavailable'),
             ],
           ],
+          if (controller.codeSent) ...[
+            const SizedBox(height: 16.0),
+            _FormNotice(
+              message: 'register.code_sent'.trParams({
+                // Keeps the + on the left inside Arabic text.
+                'phone': '\u2066${controller.codePhone}\u2069',
+              }),
+              isSuccess: true,
+            ),
+            const SizedBox(height: 14.0),
+            _Field(
+              labelKey: 'register.code',
+              controller: controller.codeController,
+              validator: controller.codeValidator,
+              keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
+              maxLength: 6,
+              autofillHints: const [AutofillHints.oneTimeCode],
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: controller.isSubmitting || controller.resendIn > 0
+                    ? null
+                    : controller.sendCode,
+                child: Text(
+                  controller.resendIn > 0
+                      ? 'register.resend_in'.trParams({
+                          'seconds': '${controller.resendIn}',
+                        })
+                      : 'register.resend'.tr,
+                ),
+              ),
+            ),
+          ],
+          if (controller.codeError != null) ...[
+            const SizedBox(height: 16.0),
+            _FormNotice(message: controller.codeError, isError: true),
+          ],
           if (controller.state is DataFailed<ClinicRegistrationEntity>) ...[
             const SizedBox(height: 16.0),
             _FormNotice(
@@ -200,7 +241,9 @@ class RegistrationForm extends StatelessWidget {
                     ),
                   )
                 : CustomText(
-                    'register.submit'.tr,
+                    controller.codeSent
+                        ? 'register.submit'.tr
+                        : 'register.send_code'.tr,
                     role: TextRole.button,
                     fontWeight: FW.bold,
                     color: Colors.white,
@@ -298,6 +341,9 @@ class _Field extends StatelessWidget {
     this.suffixIcon,
     this.textDirection,
     this.textInputAction,
+    this.readOnly = false,
+    this.maxLength,
+    this.autofillHints,
   });
   final String labelKey;
   final TextEditingController controller;
@@ -307,6 +353,9 @@ class _Field extends StatelessWidget {
   final Widget? suffixIcon;
   final TextDirection? textDirection;
   final TextInputAction? textInputAction;
+  final bool readOnly;
+  final int? maxLength;
+  final Iterable<String>? autofillHints;
 
   @override
   Widget build(BuildContext context) => TextFormField(
@@ -316,12 +365,17 @@ class _Field extends StatelessWidget {
     obscureText: obscureText,
     textDirection: textDirection,
     textInputAction: textInputAction,
+    readOnly: readOnly,
+    maxLength: maxLength,
+    autofillHints: autofillHints,
     style: TextStyle(
       color: LandingColors.textPrimary,
       fontFamily: 'Montserrat',
       fontSize: 14.0,
     ),
-    decoration: _decoration(labelKey.tr).copyWith(suffixIcon: suffixIcon),
+    decoration: _decoration(
+      labelKey.tr,
+    ).copyWith(suffixIcon: suffixIcon, counterText: ''),
   );
 }
 

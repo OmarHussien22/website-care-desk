@@ -1,26 +1,13 @@
-import '../../../data/landing_clients.dart';
 import '../../../core/theme/landing_colors.dart';
 import '../../../core/navigation/meddesk_actions.dart';
 import '../atoms/brand_logo.dart';
 import '../../controllers/nav_bar_controller.dart';
 import 'language_toggle.dart';
+import 'nav_bar.dart';
+import '../../../core/typography/text_role.dart';
 import '../../../../shared/presentation/widgets/general_widgets/text/custom_text_lib.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
-final List<({String labelKey, String sectionId})> _drawerLinks = [
-  (labelKey: 'nav.services', sectionId: 'services'),
-  (labelKey: 'nav.product', sectionId: 'product'),
-  (labelKey: 'nav.features', sectionId: 'features'),
-  (labelKey: 'nav.how_it_works', sectionId: 'how-it-works'),
-  (labelKey: 'nav.for_clinicians', sectionId: 'audiences'),
-  (labelKey: 'mobile.eyebrow', sectionId: 'mobile'),
-  if (LandingClients.items.isNotEmpty)
-    (labelKey: 'nav.clients', sectionId: 'clients'),
-  (labelKey: 'nav.pricing', sectionId: 'pricing'),
-  (labelKey: 'nav.faq', sectionId: 'faq'),
-  (labelKey: 'nav.contact', sectionId: 'contact'),
-];
 
 /// Full-screen mobile drawer for the NavBar.
 /// Closes on link tap, swipe-down gesture, or ✕ button.
@@ -92,7 +79,7 @@ class NavBarDrawer extends StatelessWidget {
                     vertical: 8,
                   ),
                   children: [
-                    for (final link in _drawerLinks)
+                    for (final link in landingNavLinks)
                       _DrawerLink(
                         labelKey: link.labelKey,
                         sectionId: link.sectionId,
@@ -130,10 +117,7 @@ class NavBarDrawer extends StatelessWidget {
                   ),
                   child: CustomText(
                     'nav.cta.demo'.tr,
-                    scaleFont: false,
-                    fontSize: 16,
-                    fontWeight: FW.semiBold,
-                    fontFamily: 'Montserrat',
+                    role: TextRole.button,
                     color: Colors.white,
                   ),
                 ),
@@ -147,11 +131,8 @@ class NavBarDrawer extends StatelessWidget {
                   onPressed: MedDeskActions.openClinicLogin,
                   child: CustomText(
                     'nav.login'.tr,
-                    scaleFont: false,
-                    fontSize: 15,
-                    fontWeight: FW.semiBold,
+                    role: TextRole.button,
                     color: LandingColors.accent,
-                    fontFamily: 'Montserrat',
                   ),
                 ),
               ),
@@ -195,10 +176,7 @@ class _DrawerLink extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: CustomText(
           labelKey.tr,
-          scaleFont: false,
-          fontSize: 20,
-          fontWeight: FW.semiBold,
-          fontFamily: 'Montserrat',
+          role: TextRole.headingMD,
           color: LandingColors.textPrimary,
         ),
       ),

@@ -12,6 +12,15 @@ abstract final class MedDeskActions {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  static bool get hasContact => MedDeskConfig.contactWhatsapp.isNotEmpty;
+
+  static Future<void> openContact() async {
+    final uri = Uri.https('wa.me', '/${MedDeskConfig.contactWhatsapp}', {
+      'text': 'contact.message'.tr,
+    });
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   static void scrollTo(String sectionId) {
     if (Get.isRegistered<LandingScrollController>()) {
       Get.find<LandingScrollController>().scrollTo(sectionId);

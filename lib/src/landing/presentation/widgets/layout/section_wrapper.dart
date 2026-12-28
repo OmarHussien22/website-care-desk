@@ -74,7 +74,9 @@ class SectionWrapper extends StatelessWidget {
         left: hPad,
         right: hPad,
       ),
-      child: MaxContentWidth(child: wrappedContent),
+      child: MaxContentWidth(
+        child: SizedBox(width: double.infinity, child: wrappedContent),
+      ),
     );
 
     return body;
