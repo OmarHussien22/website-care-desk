@@ -7,6 +7,9 @@ import 'package:coursaty/src/landing/presentation/sections/logos/logos_section.d
 import 'package:coursaty/src/landing/presentation/sections/marketing/marketing_sections.dart';
 import 'package:coursaty/src/landing/presentation/sections/marketing/patient_app_section.dart';
 import 'package:coursaty/src/landing/presentation/sections/marketing/product_section.dart';
+import 'package:coursaty/src/landing/presentation/sections/marketing/steps_section.dart';
+import 'package:coursaty/src/landing/presentation/sections/marketing/team_section.dart';
+import 'package:coursaty/src/landing/presentation/sections/marketing/videos_section.dart';
 import 'package:coursaty/src/landing/presentation/sections/pricing/pricing_section.dart';
 import 'package:coursaty/src/landing/presentation/widgets/organisms/nav_bar.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +30,7 @@ class LandingPage extends StatelessWidget {
     HowItWorksSection(),
     PricingSection(),
     FaqSection(),
+    VideosSection(),
     FinalCtaSection(),
     FooterSection(),
   ];

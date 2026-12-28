@@ -1,8 +1,11 @@
 import 'package:coursaty/src/core/routers/app_routes.dart';
+import 'package:coursaty/src/features/site_links/data/models/site_links_model.dart';
+import 'package:coursaty/src/features/site_links/domain/entities/site_links_entity.dart';
+import 'package:coursaty/src/features/site_links/presentation/controllers/site_links_controller.dart';
 import 'package:coursaty/src/landing/core/animations/fade_in_on_scroll.dart';
 import 'package:coursaty/src/landing/core/i18n/landing_translations.dart';
-import 'package:coursaty/src/landing/core/navigation/meddesk_actions.dart';
 import 'package:coursaty/src/landing/core/scrolling/landing_scroll_controller.dart';
+import 'package:coursaty/src/landing/core/video/inline_video.dart';
 import 'package:coursaty/src/landing/presentation/controllers/nav_bar_controller.dart';
 import 'package:coursaty/src/landing/presentation/pages/landing_page.dart';
 import 'package:coursaty/src/landing/presentation/widgets/organisms/nav_bar_drawer.dart';
@@ -20,17 +23,28 @@ class _Translations extends Translations {
   };
 }
 
+class _Links extends SiteLinksController {
+  _Links(SiteLinksEntity value) {
+    links = value;
+  }
+
+  @override
+  Future<void> fetchLinks() async {}
+}
+
 Future<void> _mount(
   WidgetTester tester,
   Size size,
   Locale locale, {
   bool still = true,
+  SiteLinksEntity links = const SiteLinksEntity(),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   Get.testMode = true;
   Get.put(LandingScrollController());
   Get.put(NavBarController());
+  Get.put<SiteLinksController>(_Links(links));
   await tester.pumpWidget(
     ScreenUtilInit(
       designSize: const Size(375, 812),
@@ -81,16 +95,6 @@ void main() {
           originalHandler?.call(details);
         };
         await _mount(tester, Size(width, 1000), locale);
-        // One in the questions, one in the footer, only with a number.
-        expect(
-          find.text(
-            (locale.languageCode == 'ar'
-                ? landingArAE
-                : landingEnUS)['contact.whatsapp']!,
-            skipOffstage: false,
-          ),
-          MedDeskActions.hasContact ? findsNWidgets(2) : findsNothing,
-        );
         final exception = tester.takeException();
         FlutterError.onError = originalHandler;
         await tester.pumpWidget(const SizedBox.shrink());
@@ -184,5 +188,69 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('Only the links the admin filled in are shown', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final follow = find.text(
+      landingEnUS['footer.follow']!,
+      skipOffstage: false,
+    );
+    final contact = find.text(
+      landingEnUS['contact.whatsapp']!,
+      skipOffstage: false,
+    );
+    Finder icon(String name) => find.byTooltip(name, skipOffstage: false);
+
+    await _mount(tester, const Size(1440, 900), const Locale('en', 'US'));
+    expect(follow, findsNothing);
+    expect(contact, findsNothing);
+
+    final controller = Get.find<SiteLinksController>();
+    controller.links = SiteLinksModel.fromJson({
+      'facebook': 'https://facebook.com/meddesk',
+      'instagram': null,
+      'x': 'javascript:alert(1)',
+      'whatsapp': '201001234567',
+    });
+    controller.update();
+    await tester.pump();
+    expect(follow, findsOneWidget);
+    expect(icon('Facebook'), findsOneWidget);
+    expect(icon('WhatsApp'), findsOneWidget);
+    expect(icon('Instagram'), findsNothing);
+    expect(icon('X'), findsNothing);
+    // One in the questions, one in the footer.
+    expect(contact, findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Only one film plays at a time', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _mount(tester, const Size(1440, 900), const Locale('ar', 'AE'));
+    final tour = find.byKey(const Key('play_tour'), skipOffstage: false);
+    final problems = find.byKey(
+      const Key('play_problems'),
+      skipOffstage: false,
+    );
+    await tester.ensureVisible(tour);
+    await tester.pump();
+    expect(find.byType(InlineVideo), findsNothing);
+
+    await tester.tap(tour);
+    await tester.pump();
+    expect(find.byType(InlineVideo), findsOneWidget);
+    expect(tour, findsNothing);
+
+    await tester.tap(problems);
+    await tester.pump();
+    expect(find.byType(InlineVideo), findsOneWidget);
+    expect(problems, findsNothing);
+    expect(tour, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -58,6 +58,8 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <style>
+    /* Flutter places embedded elements (the videos) from the left edge. */
+    flutter-view { direction: ltr; }
     html, body { margin: 0; background: #0f3a52; }
     #meddesk-startup { min-height: 100svh; display: grid; place-content: center;
       gap: 18px; text-align: center; color: white; font: 600 20px system-ui, sans-serif; }

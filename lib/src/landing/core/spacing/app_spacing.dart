@@ -54,10 +54,10 @@ abstract final class AppSpacing {
   static const section = Responsive<double>(
     // Clears the floating menu when it scrolls to a section.
     mobile: 88,
-    tablet: 96,
-    laptop: 96,
-    desktop: 120,
-    ultraWide: 144,
+    tablet: 88,
+    laptop: 88,
+    desktop: 96,
+    ultraWide: 112,
   );
 
   /// Default horizontal page gutter applied to every section at every breakpoint.

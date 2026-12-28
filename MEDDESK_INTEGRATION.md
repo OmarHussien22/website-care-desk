@@ -9,6 +9,7 @@ The website was verified against the Laravel project at
 - API base: `/api/v1`
 - Public pricing: `GET /api/v1/website/plans`
 - Public specialties: `GET /api/v1/website/specialties`
+- Public social links and WhatsApp number: `GET /api/v1/website/links`
 - Sign-up phone code: `POST /api/v1/website/register/verify-phone`
 - Public clinic registration: `POST /api/v1/website/register`
 - Clinic login: `POST /api/v1/clinic/login`
@@ -38,9 +39,10 @@ services. Validation responses use the standard `{status, message, data}`
 envelope and return localized duplicate-phone, duplicate-email, and invalid-
 specialty messages according to `Accept-Language`.
 
-No public contact endpoint exists, so the site has no contact form. Set
-`MEDDESK_CONTACT_WHATSAPP` (international number, digits only) to show a
-WhatsApp button instead; without it the button stays hidden.
+The footer's social icons and every WhatsApp button come from
+`GET /website/links`. The platform admin sets them in the dashboard under
+Settings > Website links; an empty one is hidden, and so are all of them when
+the request fails. No contact form endpoint exists, so the site has none.
 
 The route defaults are already configured. Override deployment URLs when
 building for staging or production:
@@ -48,6 +50,5 @@ building for staging or production:
 ```bash
 flutter build web \
   --dart-define=MEDDESK_API_BASE_URL=https://api.example.com/api/v1/ \
-  --dart-define=MEDDESK_DASHBOARD_BASE_URL=https://app.example.com \
-  --dart-define=MEDDESK_CONTACT_WHATSAPP=201000000000
+  --dart-define=MEDDESK_DASHBOARD_BASE_URL=https://app.example.com
 ```

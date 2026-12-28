@@ -12,12 +12,9 @@ abstract final class MedDeskActions {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  static bool get hasContact => MedDeskConfig.contactWhatsapp.isNotEmpty;
-
-  static Future<void> openContact() async {
-    final uri = Uri.https('wa.me', '/${MedDeskConfig.contactWhatsapp}', {
-      'text': 'contact.message'.tr,
-    });
+  /// Opens a WhatsApp chat. [number] is digits with the country code.
+  static Future<void> openWhatsapp(String number) async {
+    final uri = Uri.https('wa.me', '/$number', {'text': 'contact.message'.tr});
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 

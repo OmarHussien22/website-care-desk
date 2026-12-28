@@ -50,13 +50,10 @@ class AppButton extends StatelessWidget {
         },
         // Browsers on a computer default to a denser size; keep one height.
         visualDensity: VisualDensity.standard,
-        minimumSize: const Size(48, 48),
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md.resolve(context),
-          vertical: AppSpacing.sm.resolve(context),
-        ),
+        minimumSize: const Size(44, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.sm.resolve(context)),
+          borderRadius: BorderRadius.circular(12),
           side: switch (variant) {
             AppButtonVariant.secondary => BorderSide(
               color: LandingColors.borderSubtle,

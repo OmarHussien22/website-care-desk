@@ -41,10 +41,9 @@ abstract final class MedDeskConfig {
     defaultValue: '/website/register/verify-phone',
   );
 
-  /// Sales WhatsApp number, digits only with the country code. The site shows
-  /// its contact button only when this is set.
-  static const String contactWhatsapp = String.fromEnvironment(
-    'MEDDESK_CONTACT_WHATSAPP',
+  static const String publicLinksPath = String.fromEnvironment(
+    'MEDDESK_PUBLIC_LINKS_PATH',
+    defaultValue: '/website/links',
   );
 
   static String get clinicLoginUrl => '$dashboardBaseUrl/clinic/login';

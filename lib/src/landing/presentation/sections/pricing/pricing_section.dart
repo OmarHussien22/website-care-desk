@@ -1,12 +1,13 @@
 import 'package:coursaty/src/core/network_structure/resources/data_state/data_state.dart';
 import 'package:coursaty/src/features/clinic_onboarding/domain/entities/plan_entity.dart';
 import 'package:coursaty/src/features/clinic_onboarding/presentation/controllers/pricing_controller.dart';
-import 'package:coursaty/src/landing/core/breakpoints/responsive.dart';
+import 'package:coursaty/src/landing/core/breakpoints/screen_size.dart';
 import 'package:coursaty/src/landing/core/navigation/meddesk_actions.dart';
 import 'package:coursaty/src/landing/core/theme/landing_colors.dart';
+import 'package:coursaty/src/landing/core/typography/app_text_styles.dart';
 import 'package:coursaty/src/landing/core/typography/text_role.dart';
+import 'package:coursaty/src/landing/presentation/widgets/atoms/app_button.dart';
 import 'package:coursaty/src/landing/presentation/widgets/layout/anchored_section.dart';
-import 'package:coursaty/src/landing/presentation/widgets/layout/responsive_grid.dart';
 import 'package:coursaty/src/landing/presentation/widgets/molecules/section_header.dart';
 import 'package:coursaty/src/shared/presentation/widgets/general_widgets/text/custom_text_lib.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +27,7 @@ class PricingSection extends StatelessWidget {
           subtitleKey: 'pricing.subtitle',
           alignStart: true,
         ),
-        const SizedBox(height: 44.0),
+        const SizedBox(height: 32.0),
         GetBuilder<PricingController>(
           init: PricingController(),
           builder: (controller) {
@@ -51,17 +52,7 @@ class PricingSection extends StatelessWidget {
                 messageKey: 'pricing.empty',
               );
             }
-            return ResponsiveGrid(
-              columns: Responsive<int>(
-                mobile: 1,
-                tablet: 2,
-                laptop: plans.length.clamp(2, 3),
-                desktop: plans.length.clamp(2, 4),
-              ),
-              mainAxisSpacing: 18.0,
-              crossAxisSpacing: 18.0,
-              children: [for (final plan in plans) PricingCard(plan: plan)],
-            );
+            return _Plans(plans: plans);
           },
         ),
       ],
@@ -163,292 +154,399 @@ class _CatalogState extends StatelessWidget {
   );
 }
 
-class PricingCard extends StatefulWidget {
-  const PricingCard({super.key, required this.plan});
+String _money(double value) => value.toStringAsFixed(value % 1 == 0 ? 0 : 2);
+
+String _currency(String code) =>
+    code == 'EGP' && Get.locale?.languageCode == 'ar' ? 'ج.م' : code;
+
+double _perMonth(PlanEntity plan) =>
+    plan.durationDays <= 0 ? 0 : plan.finalPrice / plan.durationDays * 30;
+
+/// The free trial as its own offer, then the paid plans side by side.
+class _Plans extends StatelessWidget {
+  const _Plans({required this.plans});
+
+  final List<PlanEntity> plans;
+
+  @override
+  Widget build(BuildContext context) {
+    final trial = plans.firstWhereOrNull(
+      (plan) => plan.type == 'trial' && plan.finalPrice == 0,
+    );
+    final paid = [
+      for (final plan in plans)
+        if (plan != trial) plan,
+    ];
+    // Every card lists the same features in the same order, so the plans can
+    // be compared line by line.
+    final features = <String, PlanFeatureEntity>{
+      for (final plan in plans)
+        for (final feature in plan.features) feature.key: feature,
+    }.values.toList();
+
+    final priced = paid.where((plan) => _perMonth(plan) > 0).toList()
+      ..sort((a, b) => _perMonth(a).compareTo(_perMonth(b)));
+    final best =
+        priced.length > 1 && _perMonth(priced[0]) < _perMonth(priced[1])
+        ? priced.first
+        : null;
+
+    final size = ScreenSizeX.of(context);
+    final columns = size.isMobile
+        ? 1
+        : size.isTablet
+        ? 2
+        : paid.length == 4 && !size.isLaptop
+        ? 4
+        : 3;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (trial != null) _TrialOffer(plan: trial),
+        if (columns == 1)
+          for (final plan in paid) ...[
+            const SizedBox(height: 20.0),
+            PricingCard(plan: plan, best: plan == best, features: features),
+          ]
+        else
+          for (int start = 0; start < paid.length; start += columns) ...[
+            const SizedBox(height: 24.0),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int slot = 0; slot < columns; slot++) ...[
+                    if (slot > 0) const SizedBox(width: 20.0),
+                    Expanded(
+                      child: start + slot < paid.length
+                          ? PricingCard(
+                              plan: paid[start + slot],
+                              best: paid[start + slot] == best,
+                              features: features,
+                              aligned: true,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+class _TrialOffer extends StatelessWidget {
+  const _TrialOffer({required this.plan});
 
   final PlanEntity plan;
 
   @override
-  State<PricingCard> createState() => _PricingCardState();
+  Widget build(BuildContext context) {
+    final wide = !ScreenSizeX.of(context).isMobile;
+    final unlimited =
+        plan.limits.isNotEmpty &&
+        plan.limits.values.every((limit) => limit == null);
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CustomText(
+          'pricing.trial'.trParams({'days': '${plan.durationDays}'}),
+          role: TextRole.headingLG,
+          color: LandingColors.textPrimary,
+        ),
+        const SizedBox(height: 4.0),
+        CustomText(
+          (unlimited ? 'pricing.trial_unlimited' : 'pricing.trial_note').tr,
+          role: TextRole.bodyLG,
+          color: LandingColors.textSecondary,
+        ),
+      ],
+    );
+    final button = AppButton(
+      label: 'pricing.start'.tr,
+      onPressed: MedDeskActions.openRegistration,
+    );
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: wide ? 32.0 : 22.0,
+        vertical: 24.0,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFDCEBF1),
+        borderRadius: BorderRadius.circular(20.0),
+      ),
+      child: wide
+          ? Row(
+              children: [
+                Expanded(child: text),
+                const SizedBox(width: 24.0),
+                button,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [text, const SizedBox(height: 18.0), button],
+            ),
+    );
+  }
 }
 
-class _PricingCardState extends State<PricingCard> {
-  bool _hovered = false;
+class PricingCard extends StatelessWidget {
+  const PricingCard({
+    super.key,
+    required this.plan,
+    required this.features,
+    this.best = false,
+    this.aligned = false,
+  });
+
+  final PlanEntity plan;
+  final List<PlanFeatureEntity> features;
+
+  /// Costs the least per month of all paid plans.
+  final bool best;
+
+  /// Stands in a row with other cards and shares their height.
+  final bool aligned;
+
+  static const double _tab = 40.0;
 
   @override
   Widget build(BuildContext context) {
-    final plan = widget.plan;
-    final language = Get.locale?.languageCode ?? 'ar';
-    final highlighted = plan.type == 'trial' || plan.hasDiscount;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final ink = best ? Colors.white : LandingColors.textPrimary;
+    final soft = best ? LandingColors.onNight : LandingColors.textSecondary;
+    final rule = best
+        ? Colors.white.withValues(alpha: 0.18)
+        : LandingColors.borderSubtle;
+    final perMonth = _perMonth(plan);
+    final included = {for (final feature in plan.features) feature.key};
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0, _hovered ? -4.0 : 0, 0),
-        padding: const EdgeInsets.all(22.0),
-        decoration: BoxDecoration(
-          color: LandingColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(
-            color: highlighted
-                ? LandingColors.accent.withValues(alpha: 0.55)
-                : LandingColors.borderSubtle,
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: LandingColors.accent.withValues(
-                alpha: _hovered ? 0.14 : 0.07,
-              ),
-              blurRadius: _hovered ? 34.0 : 24.0,
-              offset: Offset(0, _hovered ? 18.0 : 12.0),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _PlanHeader(plan: plan, language: language),
-            const SizedBox(height: 22.0),
-            _PlanPrice(plan: plan),
-            const SizedBox(height: 21.0),
-            Divider(color: LandingColors.borderSubtle, height: 1.0),
-            const SizedBox(height: 19.0),
-            const _SectionLabel(labelKey: 'pricing.limits'),
-            const SizedBox(height: 12.0),
-            _LimitsPanel(limits: plan.limits),
-            const SizedBox(height: 20.0),
-            const _SectionLabel(labelKey: 'pricing.features'),
-            const SizedBox(height: 12.0),
-            for (final feature in plan.features.take(5))
-              _FeatureRow(feature: feature),
-            if (plan.features.isEmpty) const SizedBox(height: 8.0),
-            const SizedBox(height: 18.0),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: MedDeskActions.openRegistration,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: LandingColors.accent,
-                  foregroundColor: Colors.white,
-                  visualDensity: VisualDensity.standard,
-                  minimumSize: const Size.fromHeight(48.0),
-                  padding: const EdgeInsets.symmetric(vertical: 12.0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13.0),
-                  ),
-                  elevation: 0,
-                ),
+    final card = Container(
+      padding: const EdgeInsets.all(26.0),
+      decoration: BoxDecoration(
+        color: best ? LandingColors.accent : LandingColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(20.0),
+        border: best ? null : Border.all(color: const Color(0xFFD3E0E6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
                 child: CustomText(
-                  'pricing.start'.tr,
-                  role: TextRole.button,
-                  color: Colors.white,
-                  fontWeight: FW.bold,
+                  plan.localizedName(Get.locale?.languageCode ?? 'ar'),
+                  role: TextRole.headingMD,
+                  color: ink,
+                  maxLines: 1,
                 ),
               ),
+              if (plan.hasDiscount) ...[
+                const SizedBox(width: 8.0),
+                _Saving(plan: plan, inverse: best),
+              ],
+            ],
+          ),
+          const SizedBox(height: 18.0),
+          if (aligned || plan.hasDiscount)
+            SizedBox(
+              height: 24.0,
+              child: plan.hasDiscount
+                  ? Text(
+                      '${_money(plan.price)} ${_currency(plan.currency)}',
+                      style: AppTextStyles.of(context, TextRole.bodyMD)
+                          .copyWith(
+                            color: soft,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: soft,
+                            decorationThickness: 1.5,
+                          ),
+                    )
+                  : null,
             ),
-          ],
-        ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    plan.finalPrice == 0
+                        ? 'pricing.free'.tr
+                        : _money(plan.finalPrice),
+                    style: TextStyle(
+                      fontFamily: plan.finalPrice == 0 ? 'URW' : 'Montserrat',
+                      fontSize: 46.0,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                ),
+              ),
+              if (plan.finalPrice != 0) ...[
+                const SizedBox(width: 8.0),
+                CustomText(
+                  _currency(plan.currency),
+                  role: TextRole.headingSM,
+                  color: soft,
+                ),
+              ],
+              const SizedBox(width: 10.0),
+              CustomText(
+                '/ ${'pricing.duration'.trParams({'days': '${plan.durationDays}'})}',
+                role: TextRole.bodyMD,
+                color: soft,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4.0),
+          CustomText(
+            perMonth == 0
+                ? ''
+                : 'pricing.per_month'.trParams({
+                    'value': '${perMonth.round()}',
+                    'currency': _currency(plan.currency),
+                  }),
+            role: TextRole.bodyMD,
+            color: soft,
+          ),
+          const SizedBox(height: 20.0),
+          AppButton(
+            label: 'pricing.start'.tr,
+            onPressed: MedDeskActions.openRegistration,
+            variant: best ? AppButtonVariant.inverse : AppButtonVariant.primary,
+          ),
+          const SizedBox(height: 22.0),
+          for (final limit in plan.limits.entries)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 9.0),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: rule)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CustomText(
+                      'pricing.${limit.key}'.tr,
+                      role: TextRole.bodyMD,
+                      color: soft,
+                    ),
+                  ),
+                  CustomText(
+                    limit.value == null
+                        ? 'pricing.unlimited'.tr
+                        : limit.value == 0
+                        ? 'pricing.not_included'.tr
+                        : '${limit.value}',
+                    role: TextRole.bodyMD,
+                    color: ink,
+                    fontWeight: FW.bold,
+                  ),
+                ],
+              ),
+            ),
+          Divider(color: rule, height: 1.0),
+          const SizedBox(height: 18.0),
+          for (final feature in features)
+            _FeatureRow(
+              feature: feature,
+              included: included.contains(feature.key),
+              ink: ink,
+              soft: soft,
+              inverse: best,
+            ),
+        ],
+      ),
+    );
+
+    if (!best) {
+      return Padding(
+        padding: EdgeInsets.only(top: aligned ? _tab : 0),
+        child: card,
+      );
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF26708B),
+        borderRadius: BorderRadius.circular(20.0),
+        boxShadow: [
+          BoxShadow(
+            color: LandingColors.accent.withValues(alpha: 0.26),
+            blurRadius: 40.0,
+            offset: const Offset(0, 20.0),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: _tab,
+            child: Center(
+              child: CustomText(
+                'pricing.best'.tr,
+                role: TextRole.bodyMD,
+                color: Colors.white,
+                fontWeight: FW.bold,
+              ),
+            ),
+          ),
+          if (aligned) Expanded(child: card) else card,
+        ],
       ),
     );
   }
 }
 
-class _PlanHeader extends StatelessWidget {
-  const _PlanHeader({required this.plan, required this.language});
+class _Saving extends StatelessWidget {
+  const _Saving({required this.plan, required this.inverse});
 
   final PlanEntity plan;
-  final String language;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: CustomText(
-          plan.localizedName(language),
-          role: TextRole.headingMD,
-          color: LandingColors.textPrimary,
-          maxLines: 2,
-        ),
-      ),
-      if (plan.hasDiscount) ...[
-        const SizedBox(width: 8.0),
-        _DiscountBadge(plan: plan),
-      ],
-    ],
-  );
-}
-
-class _DiscountBadge extends StatelessWidget {
-  const _DiscountBadge({required this.plan});
-
-  final PlanEntity plan;
+  final bool inverse;
 
   @override
   Widget build(BuildContext context) {
-    final value = plan.discountValue.toStringAsFixed(
-      plan.discountValue % 1 == 0 ? 0 : 2,
-    );
-    final text = plan.discountType == 'percentage'
-        ? 'pricing.discount_percentage'.trParams({'value': value})
-        : 'pricing.discount_fixed'.trParams({
-            'value': value,
-            'currency': plan.currency,
-          });
-
+    final value = _money(plan.discountValue);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 6.0),
+      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 3.0),
       decoration: BoxDecoration(
-        color: LandingColors.success.withValues(alpha: 0.10),
+        color: inverse ? Colors.white : const Color(0xFFDDF3E7),
         borderRadius: BorderRadius.circular(99.0),
       ),
       child: CustomText(
-        text,
+        plan.discountType == 'percentage'
+            ? 'pricing.discount_percentage'.trParams({'value': value})
+            : 'pricing.discount_fixed'.trParams({
+                'value': value,
+                'currency': _currency(plan.currency),
+              }),
         role: TextRole.bodySM,
-        color: LandingColors.success,
+        color: VisitStage.done.deep,
         fontWeight: FW.bold,
       ),
     );
   }
 }
 
-class _PlanPrice extends StatelessWidget {
-  const _PlanPrice({required this.plan});
-
-  final PlanEntity plan;
-
-  String _format(double value) => value.toStringAsFixed(value % 1 == 0 ? 0 : 2);
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (plan.hasDiscount)
-        CustomText(
-          '${_format(plan.price)} ${plan.currency}',
-          role: TextRole.bodySM,
-          color: LandingColors.textSecondary,
-          decoration: CustomTextDecoration.lineThrough,
-        ),
-      Wrap(
-        crossAxisAlignment: WrapCrossAlignment.end,
-        spacing: 7.0,
-        children: [
-          CustomText(
-            plan.finalPrice == 0 ? 'pricing.free'.tr : _format(plan.finalPrice),
-            scaleFont: false,
-            fontSize: plan.finalPrice == 0 ? 31.0 : 38.0,
-            fontWeight: FW.bold,
-            color: LandingColors.accent,
-            fontFamily: plan.finalPrice == 0 ? null : 'Montserrat',
-          ),
-          if (plan.finalPrice != 0)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 7.0),
-              child: CustomText(
-                plan.currency,
-                role: TextRole.bodySM,
-                color: LandingColors.textSecondary,
-                fontWeight: FW.semiBold,
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 4.0),
-      CustomText(
-        'pricing.duration'.trParams({'days': plan.durationDays.toString()}),
-        role: TextRole.bodySM,
-        color: LandingColors.textSecondary,
-      ),
-    ],
-  );
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.labelKey});
-
-  final String labelKey;
-
-  @override
-  Widget build(BuildContext context) => CustomText(
-    labelKey.tr,
-    role: TextRole.caption,
-    color: LandingColors.textSecondary,
-    fontWeight: FW.bold,
-  );
-}
-
-class _LimitsPanel extends StatelessWidget {
-  const _LimitsPanel({required this.limits});
-
-  final Map<String, int?> limits;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(13.0),
-    decoration: BoxDecoration(
-      color: LandingColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(15.0),
-      border: Border.all(color: LandingColors.borderSubtle),
-    ),
-    child: Wrap(
-      spacing: 8.0,
-      runSpacing: 9.0,
-      children: [
-        for (final entry in limits.entries)
-          _LimitChip(labelKey: 'pricing.${entry.key}', value: entry.value),
-      ],
-    ),
-  );
-}
-
-class _LimitChip extends StatelessWidget {
-  const _LimitChip({required this.labelKey, required this.value});
-
-  final String labelKey;
-  final int? value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 7.0),
-    decoration: BoxDecoration(
-      color: LandingColors.surfaceElevated,
-      borderRadius: BorderRadius.circular(10.0),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.check_rounded, color: LandingColors.accent, size: 15.0),
-        const SizedBox(width: 5.0),
-        CustomText(
-          '${labelKey.tr}: ',
-          role: TextRole.bodySM,
-          color: LandingColors.textSecondary,
-        ),
-        CustomText(
-          value?.toString() ?? 'pricing.unlimited'.tr,
-          role: TextRole.bodySM,
-          color: LandingColors.textPrimary,
-          fontWeight: FW.bold,
-        ),
-      ],
-    ),
-  );
-}
-
 class _FeatureRow extends StatelessWidget {
-  const _FeatureRow({required this.feature});
+  const _FeatureRow({
+    required this.feature,
+    required this.included,
+    required this.ink,
+    required this.soft,
+    required this.inverse,
+  });
 
   final PlanFeatureEntity feature;
+  final bool included;
+  final Color ink;
+  final Color soft;
+  final bool inverse;
 
   String get _label {
     final translationKey = 'pricing.feature.${feature.key}';
@@ -457,32 +555,31 @@ class _FeatureRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10.0),
-    child: Row(
-      children: [
-        Container(
-          width: 20.0,
-          height: 20.0,
-          decoration: BoxDecoration(
-            color: LandingColors.success.withValues(alpha: 0.10),
-            shape: BoxShape.circle,
+  Widget build(BuildContext context) => Semantics(
+    label: included ? null : 'pricing.not_included'.tr,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5.0),
+      child: Row(
+        children: [
+          Icon(
+            included ? Icons.check_rounded : Icons.remove_rounded,
+            color: !included
+                ? soft
+                : inverse
+                ? const Color(0xFF7FE0AE)
+                : VisitStage.done.deep,
+            size: 19.0,
           ),
-          child: Icon(
-            Icons.check_rounded,
-            color: LandingColors.success,
-            size: 14.0,
+          const SizedBox(width: 10.0),
+          Expanded(
+            child: CustomText(
+              _label,
+              role: TextRole.bodyMD,
+              color: included ? ink : soft,
+            ),
           ),
-        ),
-        const SizedBox(width: 9.0),
-        Expanded(
-          child: CustomText(
-            _label,
-            role: TextRole.bodySM,
-            color: LandingColors.textPrimary,
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

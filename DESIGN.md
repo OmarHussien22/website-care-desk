@@ -16,31 +16,31 @@ colors:
 typography:
   display-xl:
     fontFamily: "Montserrat (Latin), URW (Arabic)"
-    fontSize: "74px"
+    fontSize: "54px"
     fontWeight: 700
   display-lg:
     fontFamily: "Montserrat (Latin), URW (Arabic)"
-    fontSize: "54px"
+    fontSize: "40px"
     fontWeight: 700
   body-lg:
     fontFamily: "Montserrat (Latin), URW (Arabic)"
-    fontSize: "18px"
+    fontSize: "17px"
     fontWeight: 400
 spacing:
   xs: "8px"
   sm: "16px"
   md: "24px"
   lg: "48px"
-  section: "120px"
+  section: "96px"
 components:
   button-primary:
     backgroundColor: "{colors.brand-navy}"
     textColor: "#FFFFFF"
-    height: "48px"
+    height: "44px"
   button-inverse:
     backgroundColor: "#FFFFFF"
     textColor: "{colors.brand-navy}"
-    height: "48px"
+    height: "44px"
 ---
 
 ## Overview
@@ -56,7 +56,8 @@ Navy is the brand and carries the hero, the closing call and the footer. The fiv
 stage colours are the appointment states of the clinic dashboard, in visit order
 (`VisitStage` in `core/theme/landing_colors.dart`). `deep` fills a whole field
 under white text; `hue` is only for small markers and the five-part strip. Do not
-use a stage colour for anything that is not that state. Lilac belongs to the
+use a stage colour for anything that is not that state, or the role that owns it
+(reception waits, doctors see, owners close). Lilac belongs to the
 patient app section.
 
 ## Typography
@@ -79,8 +80,12 @@ separated by rules or by a change of field.
 
 - `ScreenShot`, `ScreenSheet`, `PhoneFrame`: every product picture, in the page
   language. `ScreenShot.content` leaves out the dashboard's side menu.
+- `PricingCard`: every plan lists the same limits and features in the same order.
+  The navy one is computed, the paid plan that costs least per month; it is never
+  picked by hand. The free trial is its own offer above the plans.
+- `InlineVideo`: films in `web/videos/`, loaded only when pressed, one at a time.
 - `StageStrip`: the five colours as a divider or as progress.
-- `AppButton`: all actions, at least 48px high; `inverse*` variants go on navy.
+- `AppButton`: all actions, at least 44px high; `inverse*` variants go on navy.
 
 ## Do's and Don'ts
 

@@ -11,16 +11,8 @@ abstract final class LandingBrand {
   // ── Hero ──────────────────────────────────────────────────────────────────
   static const String heroIllustration = 'assets/images/hero/hero_main.svg';
 
-  // ── Social icons ─────────────────────────────────────────────────────────
-  static const String socialLinkedIn = 'assets/images/social/linkedin.svg';
-  static const String socialX = 'assets/images/social/x.svg';
-  static const String socialYouTube = 'assets/images/social/youtube.svg';
-
   // ── External URLs ─────────────────────────────────────────────────────────
   static const String demoUrl = '#contact';
-  static const String linkedInUrl = '#';
-  static const String xUrl = '#';
-  static const String youTubeUrl = '#';
 
   // ── Footer links (placeholder # until Phase 6) ───────────────────────────
   static const String privacyUrl = '#';

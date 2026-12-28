@@ -1,3 +1,4 @@
+import 'package:coursaty/src/features/site_links/presentation/controllers/site_links_controller.dart';
 import 'package:coursaty/src/landing/core/navigation/meddesk_actions.dart';
 import 'package:coursaty/src/landing/core/spacing/app_spacing.dart';
 import 'package:coursaty/src/landing/presentation/widgets/atoms/app_button.dart';
@@ -10,131 +11,6 @@ import 'package:coursaty/src/shared/presentation/widgets/general_widgets/text/cu
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Who works in it, and what keeps each of them to their own part.
-class TeamSection extends StatelessWidget {
-  const TeamSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = ScreenSizeX.of(context).isLaptopOrLarger;
-    return AnchoredSection(
-      sectionId: 'audiences',
-      background: LandingColors.surfaceMuted,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Title('audiences.title'),
-          SizedBox(height: wide ? 56 : 32),
-          _Columns(
-            children: [
-              for (final role in const ['reception', 'doctors', 'centers'])
-                _TextBlock(
-                  titleKey: 'audiences.$role.title',
-                  descKey: 'audiences.$role.desc',
-                  role: TextRole.headingLG,
-                ),
-            ],
-          ),
-          SizedBox(height: wide ? 64 : 40),
-          Divider(color: LandingColors.borderSubtle, height: 1),
-          SizedBox(height: wide ? 28 : 24),
-          Wrap(
-            spacing: 36,
-            runSpacing: 12,
-            children: [
-              for (final key in const [
-                'trust.access',
-                'trust.isolation',
-                'trust.language',
-              ])
-                CustomText(
-                  key.tr,
-                  role: TextRole.bodyMD,
-                  color: LandingColors.textSecondary,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class HowItWorksSection extends StatelessWidget {
-  const HowItWorksSection({super.key});
-
-  static const _steps = ['register', 'center', 'doctors', 'appointments'];
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = ScreenSizeX.of(context).isLaptopOrLarger;
-    return AnchoredSection(
-      sectionId: 'how-it-works',
-      background: LandingColors.surfaceElevated,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Title('how.title'),
-          SizedBox(height: wide ? 48 : 28),
-          for (final (index, step) in _steps.indexed)
-            Container(
-              padding: EdgeInsets.symmetric(vertical: wide ? 24 : 20),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: LandingColors.borderSubtle),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: wide ? 96 : 44,
-                    child: CustomText(
-                      '${index + 1}',
-                      role: TextRole.headingLG,
-                      color: LandingColors.accentGradientEnd,
-                    ),
-                  ),
-                  Expanded(
-                    child: Flex(
-                      direction: wide ? Axis.horizontal : Axis.vertical,
-                      crossAxisAlignment: wide
-                          ? CrossAxisAlignment.center
-                          : CrossAxisAlignment.stretch,
-                      mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
-                      children: [
-                        _maybeExpanded(
-                          wide,
-                          CustomText(
-                            'how.$step.title'.tr,
-                            role: TextRole.headingMD,
-                            color: LandingColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(width: wide ? 40 : 0, height: wide ? 0 : 6),
-                        _maybeExpanded(
-                          wide,
-                          CustomText(
-                            'how.$step.desc'.tr,
-                            role: TextRole.bodyLG,
-                            color: LandingColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  static Widget _maybeExpanded(bool wide, Widget child) =>
-      wide ? Expanded(child: child) : child;
-}
-
 class FaqSection extends StatelessWidget {
   const FaqSection({super.key});
 
@@ -144,15 +20,21 @@ class FaqSection extends StatelessWidget {
     final intro = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Title('faq.title'),
-        if (MedDeskActions.hasContact) ...[
-          const SizedBox(height: 24),
-          AppButton(
-            label: 'contact.whatsapp'.tr,
-            onPressed: MedDeskActions.openContact,
-            variant: AppButtonVariant.secondary,
-          ),
-        ],
+        SectionTitle('faq.title'),
+        GetBuilder<SiteLinksController>(
+          init: SiteLinksController(),
+          builder: (controller) => controller.links.whatsapp.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: AppButton(
+                    label: 'contact.whatsapp'.tr,
+                    onPressed: () =>
+                        MedDeskActions.openWhatsapp(controller.links.whatsapp),
+                    variant: AppButtonVariant.secondary,
+                  ),
+                ),
+        ),
       ],
     );
     final questions = Column(
@@ -272,10 +154,12 @@ class FinalCtaSection extends StatelessWidget {
   );
 }
 
-class _Title extends StatelessWidget {
-  const _Title(this.titleKey);
+/// Section heading at the reading edge.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.titleKey, {super.key, this.color});
 
   final String titleKey;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -285,68 +169,8 @@ class _Title extends StatelessWidget {
       child: CustomText(
         titleKey.tr,
         role: TextRole.displayLG,
-        color: LandingColors.textPrimary,
+        color: color ?? LandingColors.textPrimary,
       ),
     ),
-  );
-}
-
-/// Text columns separated by rules; one below the other on small screens.
-class _Columns extends StatelessWidget {
-  const _Columns({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!ScreenSizeX.of(context).isLaptopOrLarger) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, child) in children.indexed) ...[
-            if (index > 0) const SizedBox(height: 28),
-            child,
-          ],
-        ],
-      );
-    }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, child) in children.indexed) ...[
-            if (index > 0)
-              VerticalDivider(color: LandingColors.borderSubtle, width: 72),
-            Expanded(child: child),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _TextBlock extends StatelessWidget {
-  const _TextBlock({
-    required this.titleKey,
-    required this.descKey,
-    required this.role,
-  });
-
-  final String titleKey;
-  final String descKey;
-  final TextRole role;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      CustomText(titleKey.tr, role: role, color: LandingColors.textPrimary),
-      const SizedBox(height: 12),
-      CustomText(
-        descKey.tr,
-        role: TextRole.bodyLG,
-        color: LandingColors.textSecondary,
-      ),
-    ],
   );
 }

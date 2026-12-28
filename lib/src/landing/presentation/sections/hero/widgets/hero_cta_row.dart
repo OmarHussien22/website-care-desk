@@ -14,7 +14,7 @@ class HeroCtaRow extends StatelessWidget {
       label: 'hero.cta.primary'.tr,
       onPressed: MedDeskActions.openRegistration,
       variant: AppButtonVariant.inverse,
-      trailingIcon: const Icon(Icons.arrow_forward_rounded, size: 20),
+      trailingIcon: const Icon(Icons.arrow_forward_rounded, size: 18),
     );
     final secondary = AppButton(
       label: 'hero.cta.secondary'.tr,

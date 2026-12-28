@@ -56,7 +56,7 @@ class _HeroSectionState extends State<HeroSection> {
       ),
       child: Column(
         children: [
-          SizedBox(height: size.isLaptopOrLarger ? 136 : 112),
+          SizedBox(height: size.isLaptopOrLarger ? 124 : 104),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: page),
             child: const MaxContentWidth(child: _Promise()),
@@ -113,26 +113,31 @@ class _Promise extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
+          // One line in Arabic, two even ones in English.
+          constraints: BoxConstraints(
+            maxWidth: Directionality.of(context) == TextDirection.rtl
+                ? 1240
+                : 940,
+          ),
           child: headline,
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 22),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              flex: 6,
+              flex: 7,
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
+                  constraints: const BoxConstraints(maxWidth: 720),
                   child: supporting,
                 ),
               ),
             ),
             const SizedBox(width: 32),
             const Expanded(
-              flex: 5,
+              flex: 4,
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: HeroCtaRow(),
